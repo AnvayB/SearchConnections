@@ -4,25 +4,84 @@
 const CORRECT_PASSWORD = 'connections'; // Change this to your desired password
 
 // Bump DATA_VERSION whenever a CSV changes, so browsers do not keep serving a cached copy.
-const DATA_VERSION = '20261125-1';
+const DATA_VERSION = '20261129-2';
 
-const csvFiles = {
-  anvay: `updated_data/anvay-connections_updated.csv?v=${DATA_VERSION}`,
-  anil: `updated_data/anil-connections_updated.csv?v=${DATA_VERSION}`,
-  bilwa: `updated_data/bilwa-connections_updated.csv?v=${DATA_VERSION}`
+// One entry per connections list, in display order. To add a list (see README, "Adding a list"):
+//   1. python3 clean_linkedin_export.py original_files/<Name>Connections-<date>.csv
+//   2. add { key, name, close } here; key is the CSV's prefix: updated_data/<key>-connections_updated.csv
+//      close: true  = a hand-picked list of close connections (people they would ask for a referral)
+//      close: false = their whole LinkedIn network, where how close each connection is isn't known
+//   3. add --<key>, --<key>-tint and --<key>-border to :root in style.css
+const OWNERS = [
+  { key: 'anvay', name: 'Anvay', close: true },
+  { key: 'anil', name: 'Anil', close: true },
+  { key: 'bilwa', name: 'Bilwa', close: true },
+  { key: 'mandar', name: 'Mandar', close: false },
+  { key: 'mihir', name: 'Mihir', close: false },
+  { key: 'sandeep', name: 'Sandeep', close: false }
+];
+const OWNER_KEYS = OWNERS.map(o => o.key);
+const OWNER_LABELS = Object.fromEntries(OWNERS.map(o => [o.key, `${o.name}'s`]));
+
+// How each kind of list is labelled across the page.
+const OWNER_KINDS = {
+  close: {
+    label: 'Close connections',
+    short: 'Close',
+    icon: 'fa-user-check',
+    about: "people we're comfortable asking for a referral"
+  },
+  all: {
+    label: 'All connections',
+    short: 'All',
+    icon: 'fa-users',
+    about: ''   // self-explanatory next to "Close", so no note
+  }
 };
+
+function ownerKind(key) {
+  const owner = OWNERS.find(o => o.key === key);
+  return owner && owner.close ? 'close' : 'all';
+}
+
+// short: "Close" / "All" for tight spots (the landing pills, which have the full note right below)
+function ownerKindTag(key, short = false) {
+  const kind = ownerKind(key);
+  const { label, icon, about } = OWNER_KINDS[kind];
+  const text = short ? OWNER_KINDS[kind].short : label;
+  return `<span class="owner-kind owner-kind-${kind}" title="${escapeHtml(`${OWNER_LABELS[key]} list: ${label.toLowerCase()}${about ? `, ${about}` : ''}`)}"><i class="fas ${icon}" aria-hidden="true"></i> ${text}${short ? `<span class="sr-only"> connections</span>` : ''}</span>`;
+}
+
+// "Anvay, Anil and Bilwa"
+function joinNames(names) {
+  return names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+}
+
+// One sentence per kind of list that has an `about`, e.g. "Close connections (Anvay, Anil and Bilwa): people ..."
+function ownerKindNote() {
+  return Object.keys(OWNER_KINDS).map(kind => {
+    const names = OWNER_KINDS[kind].about ? OWNERS.filter(o => ownerKind(o.key) === kind).map(o => o.name) : [];
+    if (!names.length) return '';
+    const { label, about } = OWNER_KINDS[kind];
+    return `<span class="owner-kind-line"><strong>${label}</strong> (${escapeHtml(joinNames(names))}): ${escapeHtml(about)}.</span>`;
+  }).join(' ');
+}
+
+const csvFiles = Object.fromEntries(
+  OWNERS.map(o => [o.key, `updated_data/${o.key}-connections_updated.csv?v=${DATA_VERSION}`])
+);
 
 const linkedInJobsFile = 'linkedin_jobs_final.csv?v=20261120-1';
 // Optional: company pages confirmed against real profiles by verify_company_linkedin_links.py.
 const verifiedLinksFile = 'updated_data/company_linkedin_urls.csv?v=20261120-1';
 
-const dataStore = {
-  anvay: [],
-  anil: [],
-  bilwa: []
-};
+const dataStore = Object.fromEntries(OWNERS.map(o => [o.key, []]));
 
-const OWNER_LABELS = { anvay: "Anvay's", anil: "Anil's", bilwa: "Bilwa's" };
+// Inline CSS variables that colour an element for one list (dot, tile tint, card border).
+function ownerStyle(key) {
+  return `--owner: var(--${key}); --owner-tint: var(--${key}-tint); --owner-border: var(--${key}-border)`;
+}
+
 const REQUIRED_COLUMNS = ['First Name', 'Last Name', 'URL', 'Company'];
 
 const NO_COMPANY_KEY = 'no company listed';
@@ -130,6 +189,7 @@ async function loadAllCSVs() {
   }
   await loadJobsLinks();
   buildCompanyIndex();
+  renderOwnerChrome();
   showLoadErrors(failures);
   setupUI();
   setupTabs();
@@ -345,23 +405,17 @@ function findGroups(term) {
   return { groups, exact: false };
 }
 
+// matches: owner key -> rows at these companies; counts: owner key -> number of rows.
 function buildBlock(label, groups, exact) {
   const keys = new Set(groups.map(g => g.key));
-  const pick = owner => dataStore[owner].filter(row => keys.has(row._companyKey));
-  const anvay_matches = pick('anvay');
-  const anil_matches = pick('anil');
-  const bilwa_matches = pick('bilwa');
-  return {
-    label,
-    groups,
-    exact,
-    anvay_matches,
-    anil_matches,
-    bilwa_matches,
-    anvay_count: anvay_matches.length,
-    anil_count: anil_matches.length,
-    bilwa_count: bilwa_matches.length
-  };
+  const matches = {};
+  const counts = {};
+  OWNER_KEYS.forEach(owner => {
+    matches[owner] = dataStore[owner].filter(row => keys.has(row._companyKey));
+    counts[owner] = matches[owner].length;
+  });
+  const total = OWNER_KEYS.reduce((sum, owner) => sum + counts[owner], 0);
+  return { label, groups, exact, matches, counts, total };
 }
 
 // Turn the contents of the search box into result blocks (one per company searched).
@@ -481,7 +535,7 @@ function displayResults(blocks) {
   const status = document.getElementById('resultsStatus');
   if (status) {
     status.textContent = blocks
-      .map(b => `${b.label}: ${b.anvay_count + b.anil_count + b.bilwa_count} connections found`)
+      .map(b => `${b.label}: ${b.total} connections found`)
       .join('. ');
   }
 
@@ -489,29 +543,24 @@ function displayResults(blocks) {
     statsContainer.style.display = 'none';
   } else {
     const data = blocks[0];
-    statsContainer.style.display = 'flex';
-    document.getElementById('anvayCount').textContent = data.anvay_count;
-    document.getElementById('anilCount').textContent = data.anil_count;
-    document.getElementById('bilwaCount').textContent = data.bilwa_count;
+    statsContainer.style.display = 'grid';
+    OWNER_KEYS.forEach(owner => {
+      document.getElementById(`${owner}Count`).textContent = data.counts[owner];
+    });
   }
 
   let html = '';
   blocks.forEach((block, idx) => {
     const highlightClass = isMulti ? `company-highlight-${idx % 5}` : '';
     html += `<div class="${isMulti ? 'multi-company-block mt-8' : ''}">${createSearchHeader(block)}`;
-    const total = block.anvay_count + block.anil_count + block.bilwa_count;
-    if (total === 0) {
+    if (block.total === 0) {
       html += `<div class="result-card mb-8"><div class="table-container"><p class="text-muted mb-0">No connections found for "${escapeHtml(block.label)}".</p></div></div>`;
     } else {
-      if (block.anvay_matches.length > 0) {
-        html += createResultSection("Anvay's Connections", block.anvay_matches, false, highlightClass);
-      }
-      if (block.anil_matches.length > 0) {
-        html += createResultSection("Anil's Connections", block.anil_matches, false, highlightClass);
-      }
-      if (block.bilwa_matches.length > 0) {
-        html += createResultSection("Bilwa's Connections", block.bilwa_matches, false, highlightClass);
-      }
+      OWNER_KEYS.forEach(owner => {
+        if (block.matches[owner].length > 0) {
+          html += createResultSection(owner, block.matches[owner], false, highlightClass);
+        }
+      });
     }
     html += '</div>';
   });
@@ -522,20 +571,31 @@ function displayResults(blocks) {
 function alsoInLabels(person, ownerKey) {
   const owners = ownersByPerson.get(personKey(person));
   if (!owners) return [];
-  return Object.keys(OWNER_LABELS).filter(key => key !== ownerKey && owners.has(key)).map(key => OWNER_LABELS[key]);
+  return OWNER_KEYS.filter(key => key !== ownerKey && owners.has(key)).map(key => OWNER_LABELS[key]);
 }
 
-function createResultSection(title, data, includeCloseness, highlightClass = '') {
-  let sectionClass = '';
-  let ownerKey = '';
-  if (title.includes("Anvay")) { sectionClass = 'result-anvay'; ownerKey = 'anvay'; }
-  else if (title.includes("Anil")) { sectionClass = 'result-anil'; ownerKey = 'anil'; }
-  else if (title.includes("Bilwa")) { sectionClass = 'result-bilwa'; ownerKey = 'bilwa'; }
-  let allClasses = `result-card ${sectionClass} mb-8`;
+// Employment notes, shown inside the person's own Name cell (and naming them), so a note can
+// never be read as belonging to the row above or below it.
+function personNotes(person) {
+  const firstName = (person['First Name'] || '').trim() || 'This person';
+  let html = '';
+  if (person['Still_Employed'] === 'No') {
+    html += `<div class="person-note person-note-warn"><span aria-hidden="true">⚠️ </span>LinkedIn suggests ${escapeHtml(firstName)} may no longer work here, but they may still have connections.</div>`;
+  }
+  if (person['Employment_Changed'] === 'Yes' && (person['Previous_Company'] || '').trim()) {
+    const prevPosition = (person['Previous_Position'] || '').trim();
+    html += `<div class="person-note person-note-prev"><span aria-hidden="true">↪ </span>Previously at ${escapeHtml(person['Previous_Company'].trim())}${prevPosition ? ` (${escapeHtml(prevPosition)})` : ''}</div>`;
+  }
+  return html;
+}
+
+function createResultSection(ownerKey, data, includeCloseness, highlightClass = '') {
+  const title = `${OWNER_LABELS[ownerKey]} Connections`;
+  let allClasses = `result-card result-owner result-${ownerKey} mb-8`;
   if (highlightClass) allClasses += ` ${highlightClass}`;
   let html = `
-    <div class="${allClasses}">
-      <div class="result-header">${title} (${data.length} results)</div>
+    <div class="${allClasses}" style="${ownerStyle(ownerKey)}">
+      <div class="result-header"><span>${escapeHtml(title)} (${data.length} results)</span>${ownerKindTag(ownerKey)}</div>
       <div class="table-container">
   `;
 
@@ -544,7 +604,11 @@ function createResultSection(title, data, includeCloseness, highlightClass = '')
   } else {
     html += `
       <div class="table-responsive">
-        <table class="table table-hover">
+        <table class="table table-hover result-table">
+          <colgroup>
+            <col class="col-name"><col class="col-company"><col class="col-position">
+            ${includeCloseness ? '<col class="col-closeness">' : ''}<col class="col-link">
+          </colgroup>
           <thead>
             <tr>
               <th>Name</th>
@@ -566,24 +630,16 @@ function createResultSection(title, data, includeCloseness, highlightClass = '')
       } else {
         closenessClass = 'badge-closeness';
       }
-      const colSpan = includeCloseness ? 5 : 4;
       const alsoIn = alsoInLabels(person, ownerKey);
       const fullName = `${person['First Name']} ${person['Last Name']}`;
       // data-label feeds the stacked-card layout on narrow screens (see style.css).
       html += `<tr>
-        <td data-label="Name"><div><strong>${escapeHtml(fullName)}</strong>${alsoIn.length ? `<div class="also-in">Also in ${alsoIn.join(', ')} list</div>` : ''}</div></td>
+        <td data-label="Name"><div><strong>${escapeHtml(fullName)}</strong>${alsoIn.length ? `<div class="also-in">Also in ${alsoIn.join(', ')} list</div>` : ''}${personNotes(person)}</div></td>
         <td data-label="Company">${escapeHtml(person['Company'])}</td>
         <td data-label="Position">${escapeHtml(person['Position'])}</td>
         ${includeCloseness ? `<td data-label="Closeness"><span class="${closenessClass}">${escapeHtml(person['Closeness'])}</span></td>` : ''}
         <td data-label="LinkedIn"><a href="${escapeHtml(person['URL'])}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary" aria-label="View ${escapeHtml(fullName)} on LinkedIn (opens in a new tab)"><i class="fab fa-linkedin" aria-hidden="true"></i> View</a></td>
       </tr>`;
-      if (person['Still_Employed'] === 'No') {
-        html += `<tr class="disclaimer-row"><td colspan="${colSpan}" class="disclaimer-cell">⚠️ LinkedIn suggests this person may no longer work here, but they may still have connections.</td></tr>`;
-      }
-      if (person['Employment_Changed'] === 'Yes' && (person['Previous_Company'] || '').trim()) {
-        const prevPosition = (person['Previous_Position'] || '').trim();
-        html += `<tr class="previous-row"><td colspan="${colSpan}" class="previous-cell">↪ Previously at ${escapeHtml(person['Previous_Company'].trim())}${prevPosition ? ` (${escapeHtml(prevPosition)})` : ''}</td></tr>`;
-      }
     });
 
     html += '</tbody></table></div>';
@@ -791,11 +847,12 @@ function renderLanding() {
   const chipsBox = document.getElementById('landingChipsBox');
   if (!summary || !chips) return;
 
-  const pills = Object.keys(OWNER_LABELS).map(k =>
-    `<div class="landing-stat tile-${k}"><span class="landing-stat-n">${dataStore[k].length}</span><span class="landing-stat-l">${OWNER_LABELS[k]} list</span></div>`
+  const pills = OWNER_KEYS.map(k =>
+    `<div class="landing-stat owner-tile tile-${k}" style="${ownerStyle(k)}"><span class="landing-stat-n">${dataStore[k].length}</span><span class="landing-stat-l">${escapeHtml(OWNER_LABELS[k])} list</span>${ownerKindTag(k, true)}</div>`
   ).join('');
   const companies = Array.from(companyGroups.keys()).filter(k => k !== NO_COMPANY_KEY).length;
   summary.innerHTML = `<div class="landing-stats">${pills}</div>` +
+    `<p class="owner-kind-note">${ownerKindNote()}</p>` +
     `<p class="landing-total"><strong>${ownersByPerson.size}</strong> unique people at <strong>${companies}</strong> companies</p>`;
 
   const top = sharedCompanyGroups().slice(0, LANDING_CHIPS);
@@ -817,21 +874,66 @@ function getFilteredCompanyGroups() {
   return all.filter(g => keys.has(g.key));
 }
 
+function ownerDot(key) {
+  return `<span class="owner-dot owner-${key}" style="${ownerStyle(key)}"></span>`;
+}
+
 function ownerDots(owners) {
-  return Object.keys(OWNER_LABELS)
-    .filter(k => owners.has(k))
-    .map(k => `<span class="owner-dot owner-${k}"></span>`).join('');
+  return OWNER_KEYS.filter(k => owners.has(k)).map(ownerDot).join('');
 }
 
 // Soft background for a person chip: the list's tint, or a blend when they are in several lists.
 function chipBackground(owners) {
-  const tints = Object.keys(OWNER_LABELS).filter(k => owners.has(k)).map(k => `var(--${k}-tint)`);
+  const tints = OWNER_KEYS.filter(k => owners.has(k)).map(k => `var(--${k}-tint)`);
   if (tints.length === 1) return tints[0];
   return `linear-gradient(90deg, ${tints.join(', ')})`;
 }
 
 function ownerListLabel(owners) {
-  return Object.keys(OWNER_LABELS).filter(k => owners.has(k)).map(k => OWNER_LABELS[k]).join(', ');
+  return OWNER_KEYS.filter(k => owners.has(k)).map(k => OWNER_LABELS[k]).join(', ');
+}
+
+// The per-list parts of the page: one count tile per list (filled in by displayResults)
+// and the colour legend on the Companies tab.
+function renderOwnerChrome() {
+  const stats = document.getElementById('statsContainer');
+  if (stats) {
+    stats.innerHTML = OWNERS.map(o => `
+      <div class="tile owner-tile tile-${o.key} p-3 sm:p-6 rounded-xl min-w-0 text-center" style="${ownerStyle(o.key)}">
+        <div class="text-xl sm:text-3xl font-bold text-gray-700" id="${o.key}Count">0</div>
+        <div class="text-gray-600 mt-1 text-xs sm:text-base">${escapeHtml(OWNER_LABELS[o.key])} Connections</div>
+      </div>`).join('');
+  }
+  const legend = document.getElementById('ownerLegend');
+  if (legend) {
+    // grouped by kind: "Close connections: ● Anvay's list ...  All connections: ● Mandar's list ..."
+    legend.innerHTML = Object.keys(OWNER_KINDS).map(kind => {
+      const owners = OWNERS.filter(o => ownerKind(o.key) === kind);
+      if (!owners.length) return '';
+      const entries = owners.map(o => `<span>${ownerDot(o.key)} ${escapeHtml(OWNER_LABELS[o.key])} list</span>`).join('');
+      return `<span class="legend-group"><span class="legend-kind">${OWNER_KINDS[kind].label}:</span>${entries}</span>`;
+    }).join('');
+  }
+}
+
+const CHIPS_PER_OWNER = 5;   // Companies tab: names shown per list before "+N more"
+
+// The chips for one company card: up to CHIPS_PER_OWNER people from each list (in OWNERS
+// order), then a "+N more" entry for that list. People in several lists come first, as they
+// are the overlaps, and each person appears once (under the first of their lists), so shown
+// names plus the "more" counts always add up to the company's connection count.
+function memberChipsPreview(group) {
+  const members = Array.from(group.members.values())
+    .sort((a, b) => (b.owners.size > 1) - (a.owners.size > 1) || a.name.localeCompare(b.name));
+  const shown = new Set();
+  const items = [];
+  OWNER_KEYS.forEach(owner => {
+    const mine = members.filter(m => !shown.has(m) && m.owners.has(owner));
+    mine.forEach(m => shown.add(m));
+    mine.slice(0, CHIPS_PER_OWNER).forEach(m => items.push(m));
+    if (mine.length > CHIPS_PER_OWNER) items.push({ owner, more: mine.length - CHIPS_PER_OWNER });
+  });
+  return items;
 }
 
 function renderCompaniesView() {
@@ -858,9 +960,9 @@ function renderCompaniesView() {
     const names = groupVariantNames(group);
     const includes = names.length > 1 ? `<div class="text-muted small">Includes: ${names.map(escapeHtml).join(', ')}</div>` : '';
     const buttons = createJobsButtons(names);
-    const members = Array.from(group.members.values())
-      .sort((a, b) => a.name.localeCompare(b.name))
-      .map(m => `<li class="member-chip" style="background: ${chipBackground(m.owners)}" title="In ${escapeHtml(ownerListLabel(m.owners))} list"><span class="owner-dots" aria-hidden="true">${ownerDots(m.owners)}</span>${escapeHtml(m.name)}<span class="sr-only"> (in ${escapeHtml(ownerListLabel(m.owners))} list)</span></li>`)
+    const members = memberChipsPreview(group).map(item => item.more
+      ? `<li class="member-chip member-more" style="background: var(--${item.owner}-tint)" title="${item.more} more in ${escapeHtml(OWNER_LABELS[item.owner])} list"><span class="owner-dots" aria-hidden="true">${ownerDot(item.owner)}</span>+${item.more} more<span class="sr-only"> in ${escapeHtml(OWNER_LABELS[item.owner])} list</span></li>`
+      : `<li class="member-chip" style="background: ${chipBackground(item.owners)}" title="In ${escapeHtml(ownerListLabel(item.owners))} list"><span class="owner-dots" aria-hidden="true">${ownerDots(item.owners)}</span>${escapeHtml(item.name)}<span class="sr-only"> (in ${escapeHtml(ownerListLabel(item.owners))} list)</span></li>`)
       .join('');
     return `
       <div class="company-row" data-key="${escapeHtml(group.key)}">

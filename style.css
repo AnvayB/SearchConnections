@@ -1,8 +1,7 @@
 /* ==========================================================================
    LinkedIn Connections Search
-   Palette: indigo/violet page, rose search bar, three owner colours
-   (teal / amber / sky) for the stat tiles, LinkedIn-blue gradient jobs buttons,
-   green / red / blue borders on the result cards.
+   Palette: indigo/violet page, rose search bar, one colour set per connections
+   list (dot, tile tint, result-card border), LinkedIn-blue gradient jobs buttons.
    ========================================================================== */
 
 :root {
@@ -11,13 +10,32 @@
   --rose: #f6789a;
   --line: #e5e7eb;
 
-  /* one colour per connections list: tile tint, and the dot that marks people */
+  /* One set per connections list (key from OWNERS in script.js):
+     --<key> marks people (dots), --<key>-tint fills tiles and chips,
+     --<key>-border outlines that list's result card. */
   --anvay: #2fbf94;
-  --anil: #f0b93a;
-  --bilwa: #5a9ee6;
   --anvay-tint: #c9f2e0;
+  --anvay-border: green;
+
+  --anil: #f0b93a;
   --anil-tint: #fdeab5;
+  --anil-border: red;
+
+  --bilwa: #5a9ee6;
   --bilwa-tint: #cfe2fb;
+  --bilwa-border: blue;
+
+  --mandar: #ef7d57;          /* coral */
+  --mandar-tint: #fcdcd0;
+  --mandar-border: #c2410c;
+
+  --mihir: #9d7ae0;           /* violet */
+  --mihir-tint: #e8defa;
+  --mihir-border: #6d28d9;
+
+  --sandeep: #e06aa8;         /* pink */
+  --sandeep-tint: #f9d9ea;
+  --sandeep-border: #be185d;
 }
 
 /* --- flat banners and tiles (replacing the old per-element gradients) --- */
@@ -26,9 +44,19 @@
 .banner-indigo { background: linear-gradient(135deg, #4f46e5, #6d5fe6); }
 
 .tile { box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06); }
-.tile-anvay { background: var(--anvay-tint); }
-.tile-anil { background: var(--anil-tint); }
-.tile-bilwa { background: var(--bilwa-tint); }
+/* the list's colours arrive as inline --owner* variables (ownerStyle() in script.js) */
+.owner-tile { background: var(--owner-tint); }
+
+/* count tiles: one row on wide screens, wrapping to rows of three or two on phones */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+  gap: 0.5rem;
+}
+
+@media (min-width: 640px) {
+  .stats-grid { gap: 1rem; }
+}
 
 /* placeholder text must be readable (#6b7280 on white = 4.8:1) */
 input[type="text"]::placeholder {
@@ -164,6 +192,22 @@ input[type="text"]::placeholder {
   }
 }
 
+/* Every results table uses the same column widths, so the columns (and the View buttons)
+   line up from one list's card to the next, whatever the content. */
+.result-table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.result-table .col-name { width: 30%; }
+.result-table .col-company { width: 22%; }
+.result-table .col-position { width: 36%; }
+.result-table .col-closeness { width: 10%; }
+.result-table .col-link { width: 12%; }
+
+.result-table td { overflow-wrap: anywhere; }
+.result-table .btn { white-space: nowrap; }
+
 /* --- narrow screens: each table row becomes a stacked card (labels from data-label) --- */
 @media (max-width: 640px) {
   .result-card .table thead {
@@ -186,7 +230,7 @@ input[type="text"]::placeholder {
     font-size: 0.875rem;
   }
 
-  .result-card .table tbody tr:not(.disclaimer-row):not(.previous-row) {
+  .result-card .table tbody tr {
     margin-bottom: 0.6rem;
     padding: 0.55rem 0.75rem;
     border: 1px solid var(--line);
@@ -221,37 +265,49 @@ input[type="text"]::placeholder {
 
   .result-card .table td[data-label="Name"]::before { display: none; }
 
-  /* the note rows belong to the card above them */
-  .result-card .table .disclaimer-row,
-  .result-card .table .previous-row {
-    margin: -0.35rem 0 0.6rem;
-  }
-
-  .result-card .table .disclaimer-cell,
-  .result-card .table .previous-cell {
-    display: block;
-    padding: 0.4rem 0.75rem;
-    border-radius: 0.5rem;
-  }
+  .person-note { font-size: 0.8rem; }
 }
 
 /* --- result cards: pale blue fill, coloured border per connections list --- */
-.result-anvay,
-.result-anil,
-.result-bilwa {
+.result-owner {
   background: rgb(221, 244, 251);
+  border: 2px solid var(--owner-border);
 }
 
-.result-anvay { border: 2px solid green; }
-.result-anil { border: 2px solid red; }
-.result-bilwa { border: 2px solid blue; }
-
 .result-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
   font-size: 1.25rem;
   font-weight: 700;
   margin-bottom: 1rem;
   color: #333;
 }
+
+/* "Close connections" / "All connections": which kind of list a count or card comes from.
+   Same weight for both on purpose: an all-connections list is not a lesser list. */
+.owner-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  padding: 0.1rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  color: #374151;                        /* >= 8:1 on every tint and on white */
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 0 0 1px rgba(55, 65, 81, 0.2);
+}
+
+.owner-kind-all {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px rgba(55, 65, 81, 0.35);
+}
+
+.result-header .owner-kind { font-size: 0.78rem; }
 
 /* The page heading's company name: indigo, not Bootstrap blue (needs !important to beat .text-primary) */
 .search-header-title .text-primary {
@@ -280,21 +336,25 @@ input[type="text"]::placeholder {
   display: inline-block;
 }
 
-/* Disclaimer row for no-longer-employed connections */
-.disclaimer-row .disclaimer-cell {
-  background: #fff8e1;
-  color: #7c5a00;
-  font-style: italic;
-  font-size: 0.82rem;
-  padding: 0.3rem 0.75rem;
-  border-top: none;
+/* Employment notes under a person's name: "may no longer work here", "Previously at ..." */
+.person-note {
+  margin-top: 0.3rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
 }
 
-.previous-row .previous-cell {
-  font-size: 0.85rem;
-  color: #4b5563;
+.person-note-warn {
+  background: #fff8e1;
+  color: #6b4e00;             /* 7:1 on the pale yellow */
+  font-style: italic;
+}
+
+.person-note-prev {
   background: #f3f4f6;
-  border-top: none;
+  color: #4b5563;
 }
 
 .also-in {
@@ -510,6 +570,9 @@ input[type="text"]::placeholder {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.6);
 }
 
+/* "+N more" closes each list's run of chips on a company card */
+.member-more { font-weight: 600; color: #374151; }
+
 .owner-dots { display: inline-flex; gap: 2px; }
 
 .owner-dot {
@@ -517,18 +580,24 @@ input[type="text"]::placeholder {
   width: 9px;
   height: 9px;
   border-radius: 9999px;
+  background: var(--owner);
   box-shadow: 0 0 0 1.5px #fff;     /* keeps the dot visible on its own tint */
 }
-
-.owner-anvay { background: var(--anvay); }
-.owner-anil { background: var(--anil); }
-.owner-bilwa { background: var(--bilwa); }
 
 .owner-legend {
   display: flex;
   flex-wrap: wrap;
+  gap: 0.25rem 1.5rem;
+}
+
+.legend-group {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 0.25rem 0.9rem;
 }
+
+.legend-kind { font-weight: 600; color: #374151; }
 
 /* --- landing view (before the first search) ------------------------------ */
 .landing {
@@ -539,15 +608,16 @@ input[type="text"]::placeholder {
   text-align: center;
 }
 
+/* same wrapping grid as the count tiles: one row on wide screens */
 .landing-stats {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: 0.5rem;
-  max-width: 34rem;
+  max-width: 56rem;
   margin: 0 auto;
 }
 
 .landing-stat {
-  flex: 1;
   min-width: 0;
   padding: 0.8rem 0.5rem;
   border-radius: 1rem;
@@ -567,6 +637,21 @@ input[type="text"]::placeholder {
   font-size: 0.8rem;
   color: #4b5563;
 }
+
+.landing-stat .owner-kind {
+  margin-top: 0.4rem;
+  font-size: 0.68rem;
+}
+
+/* what "Close" and "All connections" mean, under the list pills */
+.owner-kind-note {
+  max-width: 44rem;
+  margin: 0.9rem auto 0;
+  font-size: 0.85rem;
+  color: #4b5563;
+}
+
+.owner-kind-line { display: block; }
 
 .landing-total {
   margin: 0.9rem 0 1.5rem;

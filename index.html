@@ -17,8 +17,8 @@
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
 
   <!-- Custom scripts and styles -->
-  <script defer src="script.js?v=20261121-1"></script>
-  <link rel="stylesheet" href="style.css" />
+  <script defer src="script.js?v=20261129-8"></script>
+  <link rel="stylesheet" href="style.css?v=20261129-8" />
 </head>
 <body class="bg-gradient-to-br from-indigo-400 to-violet-500 min-h-screen font-sans text-gray-800">
 
@@ -72,20 +72,8 @@
         </div>
       </div>
 
-      <div id="statsContainer" class="flex flex-row gap-2 sm:gap-4 mb-6 hidden">
-        <div class="tile tile-anvay p-3 sm:p-6 rounded-xl flex-1 min-w-0 text-center">
-          <div class="text-xl sm:text-3xl font-bold text-gray-700" id="anvayCount">0</div>
-          <div class="text-gray-600 mt-1 text-xs sm:text-base">Anvay's Connections</div>
-        </div>
-        <div class="tile tile-anil p-3 sm:p-6 rounded-xl flex-1 min-w-0 text-center">
-          <div class="text-xl sm:text-3xl font-bold text-gray-700" id="anilCount">0</div>
-          <div class="text-gray-600 mt-1 text-xs sm:text-base">Anil's Connections</div>
-        </div>
-        <div class="tile tile-bilwa p-3 sm:p-6 rounded-xl flex-1 min-w-0 text-center">
-          <div class="text-xl sm:text-3xl font-bold text-gray-700" id="bilwaCount">0</div>
-          <div class="text-gray-600 mt-1 text-xs sm:text-base">Bilwa's Connections</div>
-        </div>
-      </div>
+      <!-- one count tile per list, built from OWNERS in script.js -->
+      <div id="statsContainer" class="stats-grid mb-6 hidden"></div>
 
       <div id="landing" class="landing">
         <div id="landingSummary" class="landing-summary"></div>
@@ -119,11 +107,7 @@
         </div>
         <div class="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-sm text-gray-600">
           <div id="jobsMeta"></div>
-          <div class="owner-legend" aria-hidden="true">
-            <span><span class="owner-dot owner-anvay"></span> Anvay's list</span>
-            <span><span class="owner-dot owner-anil"></span> Anil's list</span>
-            <span><span class="owner-dot owner-bilwa"></span> Bilwa's list</span>
-          </div>
+          <div id="ownerLegend" class="owner-legend" aria-hidden="true"></div>
         </div>
         <div id="jobsTableContainer" class="company-list"></div>
       </div>

@@ -122,7 +122,7 @@ test('Companies tab: sorted by unique people, each company lists its people with
   assert.ok(html.indexOf('>Google</button>') < html.indexOf('>Amazon</button>'), '3 Google people > 2 Amazon people');
   assert.match(html, />3 connections</);
   // the person who is in both Anvay's and Anil's list gets two dots and a spoken label
-  assert.match(html, /<span class="owner-dot owner-anvay"><\/span><span class="owner-dot owner-anil"><\/span><\/span>P\d+ X<span class="sr-only"> \(in Anvay&#39;s, Anil&#39;s list\)/);
+  assert.match(html, /<span class="owner-dot owner-anvay" style="[^"]*--anvay\)[^"]*"><\/span><span class="owner-dot owner-anil" style="[^"]*--anil\)[^"]*"><\/span><\/span>P\d+ X<span class="sr-only"> \(in Anvay&#39;s, Anil&#39;s list\)/);
   assert.equal((html.match(/<li class="member-chip"/g) || []).length, 5, '3 Google + 2 Amazon people');
 });
 
@@ -182,9 +182,9 @@ test('Landing: summary and biggest-overlap chips, hidden once a search runs and 
   const app = companiesApp();
   app.run('renderLanding()');
   const summary = app.els.landingSummary.innerHTML;
-  assert.match(summary, /tile-anvay"><span class="landing-stat-n">8<\/span><span class="landing-stat-l">Anvay&#39;s list|tile-anvay"><span class="landing-stat-n">8<\/span><span class="landing-stat-l">Anvay's list/);
-  assert.match(summary, /tile-anil"><span class="landing-stat-n">2</);
-  assert.match(summary, /tile-bilwa"><span class="landing-stat-n">1</);
+  assert.match(summary, /tile-anvay"[^>]*><span class="landing-stat-n">8<\/span><span class="landing-stat-l">Anvay&#39;s list/);
+  assert.match(summary, /tile-anil"[^>]*><span class="landing-stat-n">2</);
+  assert.match(summary, /tile-bilwa"[^>]*><span class="landing-stat-n">1</);
   assert.match(summary, /<strong>10<\/strong> unique people at <strong>5<\/strong> companies/);
   const chips = app.els.landingChips.innerHTML;
   assert.match(chips, /data-key="google"[^>]*>Google <span class="landing-chip-count">3</);
@@ -276,7 +276,7 @@ test('Hidden=Yes rows are loaded from the file but never shown, searched or coun
 test('CSV URLs carry a data version so a changed file is never served from cache', () => {
   const app = loadApp();
   const urls = app.run('Object.values(csvFiles)');
-  assert.equal(urls.length, 3);
+  assert.equal(urls.length, app.run('OWNERS.length'));
   urls.forEach(u => assert.match(u, /\.csv\?v=\d{8}-\d+$/));
 });
 
@@ -327,7 +327,7 @@ test('Stat tiles show the per-list counts', () => {
   app.run(`searchCompany('Google')`);
   const tiles = ['anvayCount', 'anilCount', 'bilwaCount'].map(id => app.els[id].textContent);
   assert.deepEqual(tiles, [2, 1, 2]);
-  assert.equal(app.els.statsContainer.style.display, 'flex');
+  assert.equal(app.els.statsContainer.style.display, 'grid');
 });
 
 test('Every element id script.js looks up exists in index.html', () => {
@@ -373,7 +373,7 @@ test('Clear button empties the input, the results and the stat tiles', () => {
   app.els.companySearch = Object.assign(app.els.companySearch || {}, { value: 'Google' });
   app.run(`searchCompany('Google')`);
   assert.notEqual(app.els.resultsContainer.innerHTML, '');
-  assert.equal(app.els.statsContainer.style.display, 'flex');
+  assert.equal(app.els.statsContainer.style.display, 'grid');
   app.run('clearSearch()');
   assert.equal(app.els.companySearch.value, '');
   assert.equal(app.els.resultsContainer.innerHTML, '');
@@ -450,7 +450,8 @@ test('Load: one failing CSV does not blank the app and is named in the banner', 
   const app = loadApp({ papa: fakePapa({
     'anvay-connections': { fields: FIELDS, data: [person('Google')] },
     'anil-connections': { error: 'Not Found' },
-    'bilwa-connections': { fields: ['Company', 'Position'], data: [{ Company: 'x' }] }   // missing columns
+    'bilwa-connections': { fields: ['Company', 'Position'], data: [{ Company: 'x' }] },   // missing columns
+    '-connections_updated': { fields: FIELDS, data: [] }   // every other list loads empty
   }) });
   const failures = plain(await app.run('loadAllCSVs()'));
   assert.deepEqual(failures.map(f => f.file), [
@@ -463,7 +464,7 @@ test('Load: one failing CSV does not blank the app and is named in the banner', 
   assert.equal(banner.style.display, 'block');
   assert.match(banner.innerHTML, /anil-connections_updated\.csv: Not Found/);
   // the list that did load is still searchable
-  assert.equal(app.run(`resolveQuery('Google')[0].anvay_count`), 1);
+  assert.equal(app.run(`resolveQuery('Google')[0].counts.anvay`), 1);
 });
 
 test('Load: the banner text is HTML-escaped', async () => {
@@ -482,9 +483,114 @@ test('Load: no failures hides the banner', async () => {
   const app = loadApp({ papa: fakePapa({
     'anvay-connections': { fields: FIELDS, data: [person('Google')] },
     'anil-connections': { fields: FIELDS, data: [] },
-    'bilwa-connections': { fields: FIELDS, data: [] }
+    '-connections_updated': { fields: FIELDS, data: [] }
   }) });
   const failures = plain(await app.run('loadAllCSVs()'));
   assert.deepEqual(failures, []);
   assert.equal(app.els.loadErrorBanner.style.display, 'none');
+});
+
+// ---------------------------------------------------------------------------
+// Owners: every list comes from OWNERS in script.js
+// ---------------------------------------------------------------------------
+
+test('Owners: one count tile and one legend entry per list, in OWNERS order', () => {
+  const app = loadApp();
+  app.run('renderOwnerChrome()');
+  const keys = plain(app.run('OWNER_KEYS'));
+  const tiles = [...app.els.statsContainer.innerHTML.matchAll(/id="(\w+)Count"/g)].map(m => m[1]);
+  assert.deepEqual(tiles, keys);
+  const legend = app.els.ownerLegend.innerHTML;
+  assert.equal((legend.match(/class="owner-dot /g) || []).length, keys.length);
+  assert.match(legend, /owner-mihir" style="--owner: var\(--mihir\);[^"]*"><\/span> Mihir&#39;s list/);
+});
+
+test('Owners: a new list gets its own tile count, result card and colours', () => {
+  const app = loadApp({ rows: { mihir: [person('Google'), person('Google')], sandeep: [person('Google')] } });
+  app.run(`searchCompany('Google')`);
+  assert.equal(app.els.mihirCount.textContent, 2);
+  assert.equal(app.els.sandeepCount.textContent, 1);
+  assert.equal(app.els.anvayCount.textContent, 0);
+  const html = app.els.resultsContainer.innerHTML;
+  assert.match(html, /class="result-card result-owner result-mihir mb-8" style="[^"]*--owner-border: var\(--mihir-border\)"/);
+  assert.match(html, />Mihir&#39;s Connections \(2 results\)</);
+  assert.ok(html.indexOf('Mihir&#39;s') < html.indexOf('Sandeep&#39;s'), 'cards follow OWNERS order');
+  assert.doesNotMatch(html, /Anvay&#39;s Connections/, 'lists with no match get no card');
+});
+
+test('Owners: every list has a CSV in updated_data/ and a colour set in style.css', () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const root = path.join(__dirname, '..');
+  const css = fs.readFileSync(path.join(root, 'style.css'), 'utf8');
+  const app = loadApp();
+  plain(app.run('OWNER_KEYS')).forEach(key => {
+    assert.ok(fs.existsSync(path.join(root, 'updated_data', `${key}-connections_updated.csv`)), `${key}: CSV missing`);
+    ['', '-tint', '-border'].forEach(suffix => {
+      assert.match(css, new RegExp(`--${key}${suffix}:`), `${key}: --${key}${suffix} missing from style.css`);
+    });
+  });
+});
+
+test('Companies tab: up to 5 names per list, then "+N more" in that list\'s colour', () => {
+  const both = person('Google');
+  const app = loadApp({ rows: {
+    anvay: [{ ...both }, ...Array.from({ length: 7 }, () => person('Google'))],
+    mihir: [{ ...both }, ...Array.from({ length: 6 }, () => person('Google'))],
+    sandeep: [person('Google'), person('Google')]
+  } });
+  app.run('renderCompaniesView()');
+  const html = app.els.jobsTableContainer.innerHTML;
+  assert.match(html, />16 connections</);
+  // anvay: the shared person first, then 4 more names; 8 - 5 = 3 left
+  assert.equal((html.match(/<li class="member-chip" /g) || []).length, 5 + 5 + 2);
+  assert.match(html, /member-more" style="background: var\(--anvay-tint\)"[^>]*>.*?\+3 more<span class="sr-only"> in Anvay&#39;s list/);
+  // mihir: the shared person is already shown under Anvay, so 6 left: 5 names + "+1 more"
+  assert.match(html, /\+1 more<span class="sr-only"> in Mihir&#39;s list/);
+  assert.doesNotMatch(html, /in Sandeep&#39;s list<\/span><\/li>/, 'a list with 5 or fewer people has no "more" chip');
+  assert.ok(html.indexOf('(in Anvay&#39;s, Mihir&#39;s list)') < html.indexOf('member-more'), 'the person in two lists comes first');
+});
+
+test('Owners: close-connection lists and all-connection lists are labelled everywhere', () => {
+  const app = loadApp({ rows: { anvay: [person('Google')], mihir: [person('Google')] } });
+  app.run('renderLanding(); renderOwnerChrome()');
+  const summary = app.els.landingSummary.innerHTML;
+  assert.match(summary, /tile-anvay"[^>]*>.*?<span class="owner-kind owner-kind-close"[^>]*>.*?Close<span class="sr-only"> connections<\/span><\/span><\/div>/);
+  assert.match(summary, /tile-mihir"[^>]*>.*?<span class="owner-kind owner-kind-all"[^>]*>.*?All<span class="sr-only"> connections<\/span><\/span><\/div>/);
+  assert.match(summary, /<strong>Close connections<\/strong> \(Anvay, Anil and Bilwa\): people we&#39;re comfortable asking for a referral\./);
+  assert.doesNotMatch(summary, /<strong>All connections<\/strong>/, 'only "Close" needs explaining');
+
+  const legend = app.els.ownerLegend.innerHTML;
+  assert.ok(legend.indexOf('Close connections:') < legend.indexOf('Anvay&#39;s list'));
+  assert.ok(legend.indexOf('Bilwa&#39;s list') < legend.indexOf('All connections:'));
+  assert.ok(legend.indexOf('All connections:') < legend.indexOf('Mandar&#39;s list'));
+
+  app.run(`searchCompany('Google')`);
+  const html = app.els.resultsContainer.innerHTML;
+  assert.match(html, /Anvay&#39;s Connections \(1 results\)<\/span><span class="owner-kind owner-kind-close"/);
+  assert.match(html, /Mihir&#39;s Connections \(1 results\)<\/span><span class="owner-kind owner-kind-all"/);
+});
+
+test('Employment notes sit in the flagged person\'s own row and name them', () => {
+  const app = loadApp({ rows: { bilwa: [
+    person('KLA', { 'First Name': 'Gowri', Still_Employed: 'No' }),
+    person('KLA', { 'First Name': 'Sandeep' }),
+    person('KLA', { 'First Name': 'Ria', Employment_Changed: 'Yes', Previous_Company: 'UC Davis' })
+  ] } });
+  app.run(`searchCompany('KLA')`);
+  const rows = app.els.resultsContainer.innerHTML.split('<tr>').slice(2);   // skip the header row
+  assert.equal(rows.length, 3, 'one table row per person, no separate note rows');
+  assert.match(rows[0], /Gowri X<\/strong>.*LinkedIn suggests Gowri may no longer work here/s);
+  assert.doesNotMatch(rows[1], /may no longer work here|Previously at/, 'nothing attached to the next person');
+  assert.match(rows[2], /Ria X<\/strong>.*Previously at UC Davis/s);
+  assert.doesNotMatch(app.els.resultsContainer.innerHTML, /disclaimer-row|previous-row|colspan/);
+});
+
+test('Every results table declares the same fixed column widths', () => {
+  const app = loadApp({ rows: { anvay: [person('KLA')], bilwa: [person('KLA', { Still_Employed: 'No' })] } });
+  app.run(`searchCompany('KLA')`);
+  const cols = app.els.resultsContainer.innerHTML.match(/<colgroup>[\s\S]*?<\/colgroup>/g).map(c => c.replace(/\s+/g, ' '));
+  assert.equal(cols.length, 2);
+  assert.equal(cols[0], cols[1]);
+  assert.match(cols[0], /col-name.*col-company.*col-position.*col-link/);
 });

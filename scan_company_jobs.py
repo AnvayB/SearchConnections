@@ -27,11 +27,8 @@ from playwright.sync_api import sync_playwright
 import verify_linkedin_employment as vle
 
 
-CONNECTION_CSVS = [
-    Path("updated_data/anvay-connections_updated.csv"),
-    Path("updated_data/anil-connections_updated.csv"),
-    Path("updated_data/bilwa-connections_updated.csv"),
-]
+# Every connections list the app loads (one per owner in script.js OWNERS).
+CONNECTION_CSVS = sorted(Path("updated_data").glob("*-connections_updated.csv"))
 
 DEFAULT_OUTPUT = Path("updated_data/top20_job_counts.csv")
 

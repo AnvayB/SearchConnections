@@ -24,7 +24,7 @@ const app = loadApp({ rows: {
   bilwa: [person('Sila Nanotechnologies, Inc.'), person('Google')]
 } });
 
-const total = block => block.anvay_count + block.anil_count + block.bilwa_count;
+const total = block => block.total;
 const search = q => app.run(`resolveQuery(${JSON.stringify(q)})`);
 
 test('Amazon and AWS are one company: every spelling returns the same rows', () => {
@@ -51,11 +51,11 @@ test('Rebrands and spelling variants are grouped', () => {
 
 test('An exact company does not pull in look-alike names', () => {
   const meta = search('Meta')[0];
-  assert.ok(!meta.anvay_matches.some(r => r.Company === 'Metanoia Technologies'));
+  assert.ok(!meta.matches.anvay.some(r => r.Company === 'Metanoia Technologies'));
   const intel = search('Intel')[0];
-  assert.ok(!intel.anvay_matches.some(r => /Raytheon/.test(r.Company)));
+  assert.ok(!intel.matches.anvay.some(r => /Raytheon/.test(r.Company)));
   const apple = search('Apple')[0];
-  assert.ok(!apple.anvay_matches.some(r => /AC Wellness/.test(r.Company)));
+  assert.ok(!apple.matches.anvay.some(r => /AC Wellness/.test(r.Company)));
 });
 
 test('Company names containing commas are not split into a multi-search', () => {

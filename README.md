@@ -25,7 +25,7 @@ Additions:
 
 ## Companies Tab
 
-The **Companies** tab answers "where does my network overlap?". It lists only companies where **two or more different people** work (about 24 of the ~270), biggest first. Each card shows the people as chips, with a coloured dot per list they appear in (teal = Anvay, amber = Anil, blue = Bilwa; two dots means the person is in two lists), plus the jobs button(s). Clicking a card, or pressing Enter on the company name, opens that company on the **Connections** tab.
+The **Companies** tab answers "where does my network overlap?". It lists only companies where **two or more different people** work (about 24 of the ~270), biggest first. Each card shows the people as chips, with a coloured dot per list they appear in (the legend above the cards names each list's colour; two dots means the person is in two lists), plus the jobs button(s). Clicking a card, or pressing Enter on the company name, opens that company on the **Connections** tab.
 
 Names that refer to the same company are grouped (see [Company grouping](#company-grouping)), so **Amazon** and **Amazon Web Services (AWS)** are one card with an "Includes: ..." note. Placeholders such as Freelance or Stealth Startup are never listed. Companies with a single connection are not listed: search for them on the Connections tab.
 
@@ -244,6 +244,7 @@ Each `Employment_Changed=Yes` row is restored (scraped value was not an employer
 ```bash
 make test-search   # search, grouping, jobs links, Companies tab, load errors (Node, no browser)
 make test-parse    # scraper parsing and row-update rules (Python stdlib, no LinkedIn login)
+make test-clean    # clean_linkedin_export.py: raw export -> app CSV
 ```
 
 `make test` is the older script that scrapes live LinkedIn profiles and needs a login.
@@ -255,4 +256,15 @@ make test-parse    # scraper parsing and row-update rules (Python stdlib, no Lin
 **Hiding someone:** put `Yes` in an optional `Hidden` column. The row stays in the file but is never shown, searched or counted (and the scraper skips it). Use this for people with no current employment.
 
 **Editing a CSV:** bump `DATA_VERSION` in `script.js` afterwards. The CSV URLs include it, so browsers fetch the new file instead of a cached copy.
+
+### Adding a list
+
+The lists are Anvay, Anil, Bilwa, Mandar, Mihir and Sandeep, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
+
+1. Export connections from LinkedIn, name the file `<Name>Connections-<MMDDYY>.csv` and put it in `original_files/` (git-ignored: raw exports contain email addresses).
+2. `python3 clean_linkedin_export.py original_files/<Name>Connections-<MMDDYY>.csv` writes `updated_data/<name>-connections_updated.csv`: the LinkedIn notes, the email column, blank rows (deleted or private accounts) and any email typed into a name are removed. It will not overwrite an existing list unless you pass `--force`.
+3. Add `{ key: '<name>', name: '<Name>' }` to `OWNERS` in `script.js` and bump `DATA_VERSION`.
+4. Add `--<name>`, `--<name>-tint` and `--<name>-border` to `:root` in `style.css` (dot, tile/chip tint, result-card border).
+
+`make test-search` fails if a list in `OWNERS` has no CSV or no colours. `scan_company_jobs.py` and `verify_company_linkedin_links.py` read every `updated_data/*-connections_updated.csv`.
 
