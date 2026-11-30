@@ -125,3 +125,10 @@ test('Company names are HTML-escaped in headers and suggestions', () => {
   app.run(`searchCompany('<img src=x onerror=alert(1)>')`);
   assert.ok(!/<img src=x/.test(app.els.resultsContainer.innerHTML));
 });
+
+test('Gametime and Yield Engineering Systems group their spelling variants', () => {
+  const run = code => app.run(code);
+  assert.equal(run(`companyKey('Gametime United')`), run(`companyKey('Gametime')`));
+  assert.equal(run(`companyKey('Yield Engineering Systems -India')`), run(`companyKey('Yield Engineering Systems')`));
+  assert.equal(run(`companyKey('YES')`), run(`companyKey('Yield Engineering Systems')`));
+});

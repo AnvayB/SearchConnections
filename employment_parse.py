@@ -208,6 +208,8 @@ COMPANY_ALIASES = {
     "Google": ["Alphabet", "Google LLC"],
     "Oracle": ["Oracle Corp[oration", "Oracle America"],
     "KLA": ["KLA-Tencor", "KLA Corporation"],
+    "Gametime": ["Gametime United"],
+    "Yield Engineering Systems": ["Yield Engineering Systems -India", "YES"],
 }
 
 _ALIAS_INDEX = {}

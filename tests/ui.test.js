@@ -594,3 +594,34 @@ test('Every results table declares the same fixed column widths', () => {
   assert.equal(cols[0], cols[1]);
   assert.match(cols[0], /col-name.*col-company.*col-position.*col-link/);
 });
+
+test('Count tiles jump to their list\'s card; a list with no results has a disabled tile', () => {
+  const app = loadApp({ rows: { anvay: [person('Google')], mihir: [person('Google'), person('Amazon')] } });
+  app.run('renderOwnerChrome()');
+  assert.match(app.els.statsContainer.innerHTML, /<button type="button" id="anvayTile" data-owner="anvay" class="tile owner-tile stat-tile/);
+
+  app.run(`searchCompany('Google')`);
+  const html = app.els.resultsContainer.innerHTML;
+  assert.match(html, /id="results-anvay" tabindex="-1"/);
+  assert.match(html, /id="results-mihir" tabindex="-1"/);
+  assert.equal(app.els.anvayTile.disabled, false);
+  assert.equal(app.els.anilTile.disabled, true, 'no Anil card to jump to');
+  assert.match(app.els.mihirTile.attrs['aria-label'], /Mihir's connections: 1\. Jump to them/);
+
+  const scrolled = [];
+  const card = Object.assign(app.els['results-mihir'] = app.els['results-mihir'] || {}, {
+    scrollIntoView: opts => scrolled.push(opts), focus() { scrolled.push('focus'); },
+    classList: { add: c => scrolled.push(c), remove() {} }, offsetWidth: 1
+  });
+  const click = owner => app.els.statsContainer.onclick({ target: { closest: () => ({ disabled: owner === 'anil', getAttribute: () => owner }) } });
+  click('mihir');
+  assert.equal(scrolled[0].block, 'start');
+  assert.ok(scrolled.includes('focus') && scrolled.includes('result-flash'));
+  scrolled.length = 0;
+  click('anil');
+  assert.equal(scrolled.length, 0, 'a disabled tile does nothing');
+  assert.ok(card);
+
+  app.run(`searchCompany('Google, Amazon')`);
+  assert.doesNotMatch(app.els.resultsContainer.innerHTML, /id="results-/, 'no duplicate ids when several companies are shown');
+});

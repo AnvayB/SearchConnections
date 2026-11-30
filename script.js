@@ -71,7 +71,7 @@ const csvFiles = Object.fromEntries(
   OWNERS.map(o => [o.key, `updated_data/${o.key}-connections_updated.csv?v=${DATA_VERSION}`])
 );
 
-const linkedInJobsFile = 'linkedin_jobs_final.csv?v=20261120-1';
+const linkedInJobsFile = 'linkedin_jobs_final.csv?v=20261130-1';
 // Optional: company pages confirmed against real profiles by verify_company_linkedin_links.py.
 const verifiedLinksFile = 'updated_data/company_linkedin_urls.csv?v=20261120-1';
 
@@ -276,7 +276,9 @@ const COMPANY_ALIASES = {
   'Meta': ['Facebook', 'Meta Platforms'],
   'Google': ['Alphabet', 'Google LLC'],
   'Oracle': ['Oracle Corp[oration', 'Oracle America'],
-  'KLA': ['KLA-Tencor', 'KLA Corporation']
+  'KLA': ['KLA-Tencor', 'KLA Corporation'],
+  'Gametime': ['Gametime United'],
+  'Yield Engineering Systems': ['Yield Engineering Systems -India', 'YES']
 };
 
 const LEGAL_SUFFIXES = new Set([
@@ -545,7 +547,14 @@ function displayResults(blocks) {
     const data = blocks[0];
     statsContainer.style.display = 'grid';
     OWNER_KEYS.forEach(owner => {
-      document.getElementById(`${owner}Count`).textContent = data.counts[owner];
+      const count = data.counts[owner];
+      document.getElementById(`${owner}Count`).textContent = count;
+      // a tile jumps to its list's card, so a list with no card has nothing to jump to
+      const tile = document.getElementById(`${owner}Tile`);
+      tile.disabled = count === 0;
+      tile.setAttribute('aria-label', count
+        ? `${OWNER_LABELS[owner]} connections: ${count}. Jump to them`
+        : `${OWNER_LABELS[owner]} connections: none`);
     });
   }
 
@@ -558,7 +567,7 @@ function displayResults(blocks) {
     } else {
       OWNER_KEYS.forEach(owner => {
         if (block.matches[owner].length > 0) {
-          html += createResultSection(owner, block.matches[owner], false, highlightClass);
+          html += createResultSection(owner, block.matches[owner], false, highlightClass, !isMulti);
         }
       });
     }
@@ -589,12 +598,14 @@ function personNotes(person) {
   return html;
 }
 
-function createResultSection(ownerKey, data, includeCloseness, highlightClass = '') {
+// anchor: give the card the id the count tiles jump to (single-company results only,
+// so ids stay unique when several companies are shown at once).
+function createResultSection(ownerKey, data, includeCloseness, highlightClass = '', anchor = false) {
   const title = `${OWNER_LABELS[ownerKey]} Connections`;
   let allClasses = `result-card result-owner result-${ownerKey} mb-8`;
   if (highlightClass) allClasses += ` ${highlightClass}`;
   let html = `
-    <div class="${allClasses}" style="${ownerStyle(ownerKey)}">
+    <div class="${allClasses}" style="${ownerStyle(ownerKey)}"${anchor ? ` id="results-${ownerKey}" tabindex="-1"` : ''}>
       <div class="result-header"><span>${escapeHtml(title)} (${data.length} results)</span>${ownerKindTag(ownerKey)}</div>
       <div class="table-container">
   `;
@@ -893,16 +904,36 @@ function ownerListLabel(owners) {
   return OWNER_KEYS.filter(k => owners.has(k)).map(k => OWNER_LABELS[k]).join(', ');
 }
 
+// Count tile click: bring that list's result card into view, move focus to it (so keyboard
+// and screen-reader users land there too) and flash it briefly so the eye finds it.
+function scrollToOwnerResults(owner) {
+  const card = document.getElementById(`results-${owner}`);
+  if (!card) return false;
+  const reduceMotion = typeof window !== 'undefined' && window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  card.focus({ preventScroll: true });
+  card.classList.remove('result-flash');
+  void card.offsetWidth;                      // restart the animation on repeated clicks
+  card.classList.add('result-flash');
+  return true;
+}
+
 // The per-list parts of the page: one count tile per list (filled in by displayResults)
 // and the colour legend on the Companies tab.
 function renderOwnerChrome() {
   const stats = document.getElementById('statsContainer');
   if (stats) {
     stats.innerHTML = OWNERS.map(o => `
-      <div class="tile owner-tile tile-${o.key} p-3 sm:p-6 rounded-xl min-w-0 text-center" style="${ownerStyle(o.key)}">
-        <div class="text-xl sm:text-3xl font-bold text-gray-700" id="${o.key}Count">0</div>
-        <div class="text-gray-600 mt-1 text-xs sm:text-base">${escapeHtml(OWNER_LABELS[o.key])} Connections</div>
-      </div>`).join('');
+      <button type="button" id="${o.key}Tile" data-owner="${o.key}" class="tile owner-tile stat-tile tile-${o.key} p-3 sm:p-6 rounded-xl min-w-0 text-center" style="${ownerStyle(o.key)}">
+        <span class="block text-xl sm:text-3xl font-bold text-gray-700" id="${o.key}Count">0</span>
+        <span class="block text-gray-600 mt-1 text-xs sm:text-base">${escapeHtml(OWNER_LABELS[o.key])} Connections</span>
+      </button>`).join('');
+    // assigned, not added, so rebuilding the tiles never stacks up handlers
+    stats.onclick = e => {
+      const tile = e.target.closest && e.target.closest('.stat-tile');
+      if (tile && !tile.disabled) scrollToOwnerResults(tile.getAttribute('data-owner'));
+    };
   }
   const legend = document.getElementById('ownerLegend');
   if (legend) {

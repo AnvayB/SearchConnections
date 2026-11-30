@@ -47,6 +47,47 @@
 /* the list's colours arrive as inline --owner* variables (ownerStyle() in script.js) */
 .owner-tile { background: var(--owner-tint); }
 
+/* count tiles above the results: bordered in the colour of the card they jump to */
+.stat-tile {
+  display: block;
+  width: 100%;
+  border: 2px solid var(--owner-border);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.stat-tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.1);
+}
+
+.stat-tile:focus-visible {
+  outline: 3px solid var(--indigo-dark);
+  outline-offset: 2px;
+}
+
+/* no results in this list: nothing to jump to */
+.stat-tile:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* the card a tile jumped to: lands below the top edge, then a short glow */
+.result-owner { scroll-margin-top: 1rem; }
+.result-owner:focus { outline: none; }
+.result-flash { animation: result-flash 1.2s ease-out; }
+
+@keyframes result-flash {
+  0%, 30% { box-shadow: 0 0 0 4px var(--owner-border); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stat-tile { transition: none; }
+  .stat-tile:hover:not(:disabled) { transform: none; }
+  .result-flash { animation: none; box-shadow: 0 0 0 3px var(--owner-border); }
+}
+
 /* count tiles: one row on wide screens, wrapping to rows of three or two on phones */
 .stats-grid {
   display: grid;
