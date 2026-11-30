@@ -12,6 +12,9 @@ test-search:
 test-parse:
 	python3 tests/test_employment_parse.py -v
 
+test-clean:
+	python3 tests/test_clean_linkedin_export.py -v
+
 scan-jobs:
 	.venv/bin/python scan_company_jobs.py --force
 
