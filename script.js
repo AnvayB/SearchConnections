@@ -4,10 +4,10 @@
 const CORRECT_PASSWORD = 'connections'; // Change this to your desired password
 
 // Bump DATA_VERSION whenever a CSV changes, so browsers do not keep serving a cached copy.
-const DATA_VERSION = '20261129-2';
+const DATA_VERSION = '20261202-2';
 
 // One entry per connections list, in display order. To add a list (see README, "Adding a list"):
-//   1. python3 clean_linkedin_export.py original_files/<Name>Connections-<date>.csv
+//   1. python3 clean_linkedin_export.py original_files/<First><Last>Connections-<date>.csv
 //   2. add { key, name, close } here; key is the CSV's prefix: updated_data/<key>-connections_updated.csv
 //      close: true  = a hand-picked list of close connections (people they would ask for a referral)
 //      close: false = their whole LinkedIn network, where how close each connection is isn't known
@@ -18,7 +18,8 @@ const OWNERS = [
   { key: 'bilwa', name: 'Bilwa', close: true },
   { key: 'mandar', name: 'Mandar', close: false },
   { key: 'mihir', name: 'Mihir', close: false },
-  { key: 'sandeep', name: 'Sandeep', close: false }
+  { key: 'sandeep', name: 'Sandeep', close: false },
+  { key: 'makrand', name: 'Makrand', close: false }
 ];
 const OWNER_KEYS = OWNERS.map(o => o.key);
 const OWNER_LABELS = Object.fromEntries(OWNERS.map(o => [o.key, `${o.name}'s`]));

@@ -1,10 +1,11 @@
 """Turn a raw LinkedIn connections export into a list the app can load.
 
-The owner comes from the file name: original_files/MandarConnections-112926.csv
+The owner is the first name in the file name; a last name and an underscore are
+optional and ignored. original_files/MandarBhatkandeConnections-112926.csv
 becomes updated_data/mandar-connections_updated.csv. Then add the owner to OWNERS
 in script.js and give them a colour in style.css (see README, "Adding a list").
 
-    python3 clean_linkedin_export.py original_files/MandarConnections-112926.csv [...]
+    python3 clean_linkedin_export.py original_files/MandarBhatkandeConnections-112926.csv [...]
 
 What it does:
   - skips LinkedIn's "Notes:" preamble and drops the Email Address column
@@ -27,13 +28,14 @@ COLUMNS = [
     "Scraped_Company", "Scraped_Position", "Hidden",
 ]
 COPIED = ["First Name", "Last Name", "URL", "Company", "Position", "Connected On"]
-OWNER_RE = re.compile(r"^([A-Za-z]+)Connections\b")
+# <First>[<Last>][_]Connections; the last name starts at its capital letter and is not used.
+OWNER_RE = re.compile(r"^([A-Z]?[a-z]+)(?:[A-Z][A-Za-z]*)?_?Connections(?![A-Za-z])")
 
 
 def owner_from_filename(path):
     match = OWNER_RE.match(Path(path).name)
     if not match:
-        raise ValueError(f"{path}: file name must start with <Owner>Connections, e.g. MandarConnections-112926.csv")
+        raise ValueError(f"{path}: file name must start with <First>[<Last>][_]Connections, e.g. MandarBhatkandeConnections-112926.csv")
     return match.group(1).lower()
 
 

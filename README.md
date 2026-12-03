@@ -259,12 +259,12 @@ make test-clean    # clean_linkedin_export.py: raw export -> app CSV
 
 ### Adding a list
 
-The lists are Anvay, Anil, Bilwa, Mandar, Mihir and Sandeep, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
+The lists are Anvay, Anil, Bilwa, Mandar, Mihir, Sandeep and Makrand, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
 
-1. Export connections from LinkedIn, name the file `<Name>Connections-<MMDDYY>.csv` and put it in `original_files/` (git-ignored: raw exports contain email addresses).
-2. `python3 clean_linkedin_export.py original_files/<Name>Connections-<MMDDYY>.csv` writes `updated_data/<name>-connections_updated.csv`: the LinkedIn notes, the email column, blank rows (deleted or private accounts) and any email typed into a name are removed. It will not overwrite an existing list unless you pass `--force`.
-3. Add `{ key: '<name>', name: '<Name>' }` to `OWNERS` in `script.js` and bump `DATA_VERSION`.
-4. Add `--<name>`, `--<name>-tint` and `--<name>-border` to `:root` in `style.css` (dot, tile/chip tint, result-card border).
+1. Export connections from LinkedIn, name the file `<First><Last>Connections-<MMDDYY>.csv` (the last name and an `_` before `Connections` are optional) and put it in `original_files/` (git-ignored: raw exports contain email addresses).
+2. `python3 clean_linkedin_export.py original_files/<First><Last>Connections-<MMDDYY>.csv` writes `updated_data/<first>-connections_updated.csv` (last names are not used by the app yet): the LinkedIn notes, the email column, blank rows (deleted or private accounts) and any email typed into a name are removed. It will not overwrite an existing list unless you pass `--force`.
+3. Add `{ key: '<first>', name: '<First>', close: false }` to `OWNERS` in `script.js` and bump `DATA_VERSION`.
+4. Add `--<first>`, `--<first>-tint` and `--<first>-border` to `:root` in `style.css` (dot, tile/chip tint, result-card border).
 
 `make test-search` fails if a list in `OWNERS` has no CSV or no colours. `scan_company_jobs.py` and `verify_company_linkedin_links.py` read every `updated_data/*-connections_updated.csv`.
 

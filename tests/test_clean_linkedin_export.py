@@ -50,6 +50,10 @@ class CleanExportTest(unittest.TestCase):
 
     def test_owner_comes_from_file_name(self):
         self.assertEqual(cle.owner_from_filename("original_files/MihirConnections-112926.csv"), "mihir")
+        # a last name, with or without an underscore, is not part of the owner
+        self.assertEqual(cle.owner_from_filename("MihirSambhusConnections-112926.csv"), "mihir")
+        self.assertEqual(cle.owner_from_filename("MakrandMhaiskar_Connections-120226.csv"), "makrand")
+        self.assertEqual(cle.owner_from_filename("AnilConnections-112626.csv"), "anil")
         with self.assertRaises(ValueError):
             cle.owner_from_filename("connections.csv")
 
