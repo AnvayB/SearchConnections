@@ -210,6 +210,21 @@ COMPANY_ALIASES = {
     "KLA": ["KLA-Tencor", "KLA Corporation"],
     "Gametime": ["Gametime United"],
     "Yield Engineering Systems": ["Yield Engineering Systems -India", "YES"],
+    "Johnson & Johnson": ["Johnson & Johnson MedTech", "Johnson & Johnson | Vision"],
+    "UC Irvine": [
+      "University of California, Irvine",
+      "University of California, Irvine - Department of Biomedical Engineering (BME)",
+      "University of California, Irvine - The Paul Merage School of Business",
+      "UC Irvine Charlie Dunlop School of Biological Sciences",
+      "UC Irvine Donald Bren School of Information and Computer Sciences",
+      "UC Irvine Joe C. Wen School of Population & Public Health",
+      "UC Irvine School of Humanities",
+      "UC Irvine School of Medicine",
+      "UCI School of Medicine",
+      "UCI School of Physical Sciences",
+      "UCI Samueli School of Engineering",
+      "UCI Parking and Transportation Services"
+    ],
 }
 
 _ALIAS_INDEX = {}

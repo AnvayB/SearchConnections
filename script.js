@@ -4,7 +4,7 @@
 const CORRECT_PASSWORD = 'connections'; // Change this to your desired password
 
 // Bump DATA_VERSION whenever a CSV changes, so browsers do not keep serving a cached copy.
-const DATA_VERSION = '20261202-2';
+const DATA_VERSION = '20261209-1';
 
 // One entry per connections list, in display order. To add a list (see README, "Adding a list"):
 //   1. python3 clean_linkedin_export.py original_files/<First><Last>Connections-<date>.csv
@@ -19,7 +19,8 @@ const OWNERS = [
   { key: 'mandar', name: 'Mandar', close: false },
   { key: 'mihir', name: 'Mihir', close: false },
   { key: 'sandeep', name: 'Sandeep', close: false },
-  { key: 'makrand', name: 'Makrand', close: false }
+  { key: 'makrand', name: 'Makrand', close: false },
+  { key: 'chinmayi', name: 'Chinmayi', close: false }
 ];
 const OWNER_KEYS = OWNERS.map(o => o.key);
 const OWNER_LABELS = Object.fromEntries(OWNERS.map(o => [o.key, `${o.name}'s`]));
@@ -279,7 +280,22 @@ const COMPANY_ALIASES = {
   'Oracle': ['Oracle Corp[oration', 'Oracle America'],
   'KLA': ['KLA-Tencor', 'KLA Corporation'],
   'Gametime': ['Gametime United'],
-  'Yield Engineering Systems': ['Yield Engineering Systems -India', 'YES']
+  'Yield Engineering Systems': ['Yield Engineering Systems -India', 'YES'],
+  'Johnson & Johnson': ['Johnson & Johnson MedTech', 'Johnson & Johnson | Vision'],
+  'UC Irvine': [
+    'University of California, Irvine',
+    'University of California, Irvine - Department of Biomedical Engineering (BME)',
+    'University of California, Irvine - The Paul Merage School of Business',
+    'UC Irvine Charlie Dunlop School of Biological Sciences',
+    'UC Irvine Donald Bren School of Information and Computer Sciences',
+    'UC Irvine Joe C. Wen School of Population & Public Health',
+    'UC Irvine School of Humanities',
+    'UC Irvine School of Medicine',
+    'UCI School of Medicine',
+    'UCI School of Physical Sciences',
+    'UCI Samueli School of Engineering',
+    'UCI Parking and Transportation Services'
+  ]
 };
 
 const LEGAL_SUFFIXES = new Set([

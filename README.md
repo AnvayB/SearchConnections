@@ -46,7 +46,7 @@ If `updated_data/company_linkedin_urls.csv` has a page for a company (written by
 The CSVs store company as free text, so the same company can appear under several names. `script.js` groups them in two steps:
 
 1. **Normalisation** lowercases the name and drops punctuation and legal suffixes, so `Oracle Corp.`, `Oracle Corporation` and `Oracle` match on their own.
-2. **`COMPANY_ALIASES`** (top of the grouping section in `script.js`) lists names that really are different strings for one company: `AWS` for Amazon, `Facebook` for Meta, `Alphabet` for Google, and so on. Add a line there when you find another pair.
+2. **`COMPANY_ALIASES`** (top of the grouping section in `script.js`) lists names that really are different strings for one company: `AWS` for Amazon, `Facebook` for Meta, `Alphabet` for Google, and so on. Add a line there when you find another pair. A company's divisions group with it (Johnson & Johnson MedTech), as do a university's schools and departments (UC Irvine); student clubs, teams and labs stay separate.
 
 `COMPANY_ALIASES` is mirrored in `employment_parse.py` so the scraper does not report a rename as a job change. `tests/test_employment_parse.py` fails if the two lists differ.
 
@@ -259,7 +259,7 @@ make test-clean    # clean_linkedin_export.py: raw export -> app CSV
 
 ### Adding a list
 
-The lists are Anvay, Anil, Bilwa, Mandar, Mihir, Sandeep and Makrand, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
+The lists are Anvay, Anil, Bilwa, Mandar, Mihir, Sandeep, Makrand and Chinmayi, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
 
 1. Export connections from LinkedIn, name the file `<First><Last>Connections-<MMDDYY>.csv` (the last name and an `_` before `Connections` are optional) and put it in `original_files/` (git-ignored: raw exports contain email addresses).
 2. `python3 clean_linkedin_export.py original_files/<First><Last>Connections-<MMDDYY>.csv` writes `updated_data/<first>-connections_updated.csv` (last names are not used by the app yet): the LinkedIn notes, the email column, blank rows (deleted or private accounts) and any email typed into a name are removed. It will not overwrite an existing list unless you pass `--force`.

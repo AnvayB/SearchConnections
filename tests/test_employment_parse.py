@@ -203,7 +203,7 @@ class AliasParity(unittest.TestCase):
         js = (Path(__file__).resolve().parent.parent / "script.js").read_text(encoding="utf-8")
         block = re.search(r"const COMPANY_ALIASES = \{(.*?)\n\};", js, re.S).group(1)
         parsed = {}
-        for name, items in re.findall(r"'([^']+)':\s*\[(.*?)\]", block):
+        for name, items in re.findall(r"'([^']+)':\s*\[(.*?)\]", block, re.S):
             parsed[name] = re.findall(r"'([^']+)'", items)
         self.assertEqual(parsed, COMPANY_ALIASES, "update COMPANY_ALIASES in BOTH script.js and employment_parse.py")
 
