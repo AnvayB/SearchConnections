@@ -203,11 +203,17 @@ def normalize_company(name: str) -> str:
 # COMPANY_ALIASES in script.js (tests/test_employment_parse.py checks the two
 # match), so a Meta -> Facebook "change" is not reported as a job move.
 COMPANY_ALIASES = {
-    "Amazon": ["Amazon Web Services (AWS)", "Amazon Web Services", "AWS", "Amazon.com"],
+    "Amazon": ["Amazon Web Services (AWS)", "Amazon Web Services", "AWS", "Amazon.com", "Amazon Lab126", "Amazon Robotics"],
     "Meta": ["Facebook", "Meta Platforms"],
-    "Google": ["Alphabet", "Google LLC"],
+    "Google": ["Alphabet", "Google LLC", "Google DeepMind"],
     "Oracle": ["Oracle Corp[oration", "Oracle America"],
-    "KLA": ["KLA-Tencor", "KLA Corporation"],
+    "KLA": ["KLA-Tencor", "KLA Corporation", "KLA-Tencor Software India Pvt. Ltd.", "KLA-Tencor corp. (Israel)", "科磊股份有限公司"],
+    "Apple": ["Apple Computer", "苹果"],
+    "Tesla": ["Tesla Motors"],
+    "Microsoft": ["Microsoft AI"],
+    "Applied Materials": ["Applied Materials, 1997–2005 & 2013–Present"],
+    "Intuitive Surgical": ["Intuitive"],
+    "Ford Motor Company": ["Ford", "Ford Advanced EV Development"],
     "Gametime": ["Gametime United"],
     "Yield Engineering Systems": ["Yield Engineering Systems -India", "YES"],
     "Johnson & Johnson": ["Johnson & Johnson MedTech", "Johnson & Johnson | Vision"],

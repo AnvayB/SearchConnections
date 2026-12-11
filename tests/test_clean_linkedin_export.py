@@ -79,6 +79,18 @@ class CleanExportTest(unittest.TestCase):
         for col in ("Still_Employed", "Employment_Changed", "Previous_Company", "Hidden"):
             self.assertEqual({r[col] for r in rows}, {""})
 
+    def test_decorative_symbols_are_removed_from_names(self):
+        row = dict.fromkeys(cle.COPIED, "")
+        row.update({"First Name": "\u265e Garrett", "Last Name": "Arora  \u2601",
+                    "Company": "Acme\u00ae", "URL": "https://x/in/g"})
+        out, _ = cle.transform([row])
+        self.assertEqual((out[0]["First Name"], out[0]["Last Name"]), ("Garrett", "Arora"))
+        self.assertEqual(out[0]["Company"], "Acme\u00ae", "only names are touched")
+        # accents, apostrophes, brackets and other scripts are part of a name
+        for name in ("D\u2019Amico", "Wen (\u6eab\u514b\u52e4)", "Fran\u00e7ois", "(Rogers) Smith"):
+            row["Last Name"] = name
+            self.assertEqual(cle.transform([row])[0][0]["Last Name"], name)
+
     def test_existing_list_is_not_overwritten_without_force(self):
         target = self.dir / "mandar-connections_updated.csv"
         target.write_text("curated\n", encoding="utf-8")

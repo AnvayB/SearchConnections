@@ -10,7 +10,7 @@ in script.js and give them a colour in style.css (see README, "Adding a list").
 What it does:
   - skips LinkedIn's "Notes:" preamble and drops the Email Address column
   - drops blank rows (deleted or private accounts: no name and no URL)
-  - trims stray whitespace
+  - trims stray whitespace, and removes emails and decorative symbols from names
   - writes the app's columns, with the employment columns and Hidden left empty
 It refuses to overwrite an existing list (they are curated by hand) unless --force is given.
 """
@@ -19,6 +19,7 @@ import csv
 import io
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 OUTPUT_DIR = Path("updated_data")
@@ -61,6 +62,11 @@ def clean(value):
     return re.sub(r"\s+", " ", value or "").strip()
 
 
+def strip_symbols(value):
+    """Drop decorations people add to their name (chess pieces, clouds, emoji)."""
+    return "".join(c for c in value if unicodedata.category(c) != "So" and c not in "\ufe0f\u200d")
+
+
 def transform(rows):
     out, blank = [], 0
     for row in rows:
@@ -70,7 +76,7 @@ def transform(rows):
         new = dict.fromkeys(COLUMNS, "")
         new.update({k: clean(row[k]) for k in COPIED})
         for k in ("First Name", "Last Name"):
-            new[k] = clean(EMAIL_IN_NAME_RE.sub(" ", new[k]))
+            new[k] = clean(strip_symbols(EMAIL_IN_NAME_RE.sub(" ", new[k])))
         out.append(new)
     return out, blank
 

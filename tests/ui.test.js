@@ -3,7 +3,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { loadApp, person, plain } = require('./helpers');
+const { loadApp, person, plain, stubElement } = require('./helpers');
 
 const FIELDS = ['First Name', 'Last Name', 'URL', 'Company', 'Position'];
 
@@ -624,4 +624,38 @@ test('Count tiles jump to their list\'s card; a list with no results has a disab
 
   app.run(`searchCompany('Google, Amazon')`);
   assert.doesNotMatch(app.els.resultsContainer.innerHTML, /id="results-/, 'no duplicate ids when several companies are shown');
+});
+
+test('"Retired", "n/a" and similar entries are not employers: no jobs link, no overlap', () => {
+  const placeholders = ['Retired', 'Provisionally Retired', 'None', 'n/a', 'Self.', 'Independent', '(Seeking new Opportunities)', 'Family Care Leave'];
+  const app = loadApp({ rows: { anvay: placeholders.flatMap(name => [person(name), person(name)]) } });
+  for (const name of placeholders) assert.equal(app.run(`jobsLinkFor(${JSON.stringify(name)})`), null, name);
+  assert.equal(app.run('sharedCompanyGroups().length'), 0);
+});
+
+test('Dropdown: says how many matches are hidden, and a click picks a suggestion', () => {
+  const app = loadApp({ rows: { anvay: Array.from({ length: 12 }, (_, i) => person(`Acme ${String.fromCharCode(65 + i)}`)) } });
+  const items = [];
+  const box = app.run(`document.getElementById('companySuggestions')`);
+  box.getElementsByClassName = () => {
+    if (!items.length) for (let i = 0; i < 10; i += 1) items.push(stubElement());
+    return items;
+  };
+  app.run('setupUI()');
+  app.els.companySearch.value = 'acme';
+  app.els.companySearch.listeners.input[0]();
+  assert.match(box.innerHTML, /Showing 10 of 12 matches/);
+  items[1].listeners.click[0]();
+  assert.equal(app.els.companySearch.value, 'Acme B');
+  assert.equal(box.style.display, 'none');
+});
+
+test('The clear (×) button resets the search and returns to the landing view', () => {
+  const app = loadApp({ rows: { anvay: [person('Google')] } });
+  app.run(`setupUI(); searchCompany('Google')`);
+  app.els.companySearch.value = 'Google';
+  app.els.clearSearchBtn.listeners.click[0]();
+  assert.equal(app.els.companySearch.value, '');
+  assert.equal(app.els.resultsContainer.innerHTML, '');
+  assert.ok(!app.els.landing.classes.has('hidden'));
 });

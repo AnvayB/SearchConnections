@@ -3,8 +3,12 @@
 start:
 	python3 -m http.server 8080 --bind 127.0.0.1
 
-test:
-	python3 test_edge_cases.py
+# every offline suite (no browser, network or LinkedIn login)
+test: test-search test-parse test-clean test-scripts
+
+# opens real LinkedIn profiles: needs playwright in .venv and a login
+test-live:
+	.venv/bin/python test_edge_cases.py
 
 test-search:
 	node --test "tests/*.test.js"
@@ -14,6 +18,9 @@ test-parse:
 
 test-clean:
 	python3 tests/test_clean_linkedin_export.py -v
+
+test-scripts:
+	python3 tests/test_scripts.py -v
 
 scan-jobs:
 	.venv/bin/python scan_company_jobs.py --force

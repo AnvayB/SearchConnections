@@ -132,3 +132,22 @@ test('Gametime and Yield Engineering Systems group their spelling variants', () 
   assert.equal(run(`companyKey('Yield Engineering Systems -India')`), run(`companyKey('Yield Engineering Systems')`));
   assert.equal(run(`companyKey('YES')`), run(`companyKey('Yield Engineering Systems')`));
 });
+
+test('Old names, subsidiaries and Chinese names group with their company', () => {
+  const same = {
+    Tesla: ['Tesla Motors'],
+    Apple: ['Apple Computer, Inc.', '苹果'],
+    KLA: ['KLA-Tencor corp', 'KLA-Tencor Software India Pvt. Ltd.', 'KLA-Tencor corp. (Israel)', 'KLA_Tencor', '科磊股份有限公司'],
+    'Applied Materials': ['Applied Materials, 1997–2005 & 2013–Present'],
+    Amazon: ['Amazon Lab126', 'Amazon Robotics'],
+    Google: ['Google DeepMind'],
+    Microsoft: ['Microsoft AI'],
+    'Intuitive Surgical': ['Intuitive'],
+    'Ford Motor Company': ['Ford Advanced EV Development']
+  };
+  for (const [company, names] of Object.entries(same)) {
+    for (const name of names) {
+      assert.equal(app.run(`companyKey(${JSON.stringify(name)})`), app.run(`companyKey(${JSON.stringify(company)})`), name);
+    }
+  }
+});

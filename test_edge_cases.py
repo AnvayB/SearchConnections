@@ -71,7 +71,7 @@ def build_test_csv(source: Path, dest: Path) -> int:
 def parse_args() -> argparse.Namespace:
     p = argparse.ArgumentParser(description="Verify LinkedIn edge-case profiles only.")
     p.add_argument(
-        "--input", type=Path, default=Path("data/anil-connections.csv"),
+        "--input", type=Path, default=Path("updated_data/anil-connections_updated.csv"),
         help="Source CSV to pull edge-case rows from",
     )
     p.add_argument(
@@ -127,6 +127,7 @@ def main() -> int:
 
         print(f"Running against {n} edge-case profile(s) → {args.output}\n")
 
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         vle.process_csv(
             input_csv=tmp_path,
             output_csv=args.output,

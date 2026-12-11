@@ -4,7 +4,7 @@
 const CORRECT_PASSWORD = 'connections'; // Change this to your desired password
 
 // Bump DATA_VERSION whenever a CSV changes, so browsers do not keep serving a cached copy.
-const DATA_VERSION = '20261209-1';
+const DATA_VERSION = '20261211-1';
 
 // One entry per connections list, in display order. To add a list (see README, "Adding a list"):
 //   1. python3 clean_linkedin_export.py original_files/<First><Last>Connections-<date>.csv
@@ -20,7 +20,8 @@ const OWNERS = [
   { key: 'mihir', name: 'Mihir', close: false },
   { key: 'sandeep', name: 'Sandeep', close: false },
   { key: 'makrand', name: 'Makrand', close: false },
-  { key: 'chinmayi', name: 'Chinmayi', close: false }
+  { key: 'chinmayi', name: 'Chinmayi', close: false },
+  { key: 'sudarshan', name: 'Sudarshan', close: false }
 ];
 const OWNER_KEYS = OWNERS.map(o => o.key);
 const OWNER_LABELS = Object.fromEntries(OWNERS.map(o => [o.key, `${o.name}'s`]));
@@ -91,7 +92,9 @@ const NO_COMPANY_LABEL = 'No company listed';
 
 // Placeholders that are not employers: a LinkedIn jobs link would be meaningless.
 const NON_EMPLOYERS = new Set([
-  'freelance', 'self employed', 'stealth startup', 'stealth', '5g stealth', 'career break', NO_COMPANY_KEY
+  'freelance', 'self employed', 'self', 'independent', 'stealth startup', 'stealth', '5g stealth',
+  'career break', 'family care leave', 'seeking new opportunities', 'retired', 'provisionally retired',
+  'none', 'n a', NO_COMPANY_KEY
 ]);
 
 const COMPANY_PAGE_RE = /^https?:\/\/(?:www\.)?linkedin\.com\/company\/([^/?#]+)/i;
@@ -274,11 +277,17 @@ function createJobsButtons(names, maxButtons = 4) {
 // Canonical display name -> other names that should be treated as the same company.
 // Add a line here whenever two names in the data refer to one company.
 const COMPANY_ALIASES = {
-  'Amazon': ['Amazon Web Services (AWS)', 'Amazon Web Services', 'AWS', 'Amazon.com'],
+  'Amazon': ['Amazon Web Services (AWS)', 'Amazon Web Services', 'AWS', 'Amazon.com', 'Amazon Lab126', 'Amazon Robotics'],
   'Meta': ['Facebook', 'Meta Platforms'],
-  'Google': ['Alphabet', 'Google LLC'],
+  'Google': ['Alphabet', 'Google LLC', 'Google DeepMind'],
   'Oracle': ['Oracle Corp[oration', 'Oracle America'],
-  'KLA': ['KLA-Tencor', 'KLA Corporation'],
+  'KLA': ['KLA-Tencor', 'KLA Corporation', 'KLA-Tencor Software India Pvt. Ltd.', 'KLA-Tencor corp. (Israel)', '科磊股份有限公司'],
+  'Apple': ['Apple Computer', '苹果'],
+  'Tesla': ['Tesla Motors'],
+  'Microsoft': ['Microsoft AI'],
+  'Applied Materials': ['Applied Materials, 1997–2005 & 2013–Present'],
+  'Intuitive Surgical': ['Intuitive'],
+  'Ford Motor Company': ['Ford', 'Ford Advanced EV Development'],
   'Gametime': ['Gametime United'],
   'Yield Engineering Systems': ['Yield Engineering Systems -India', 'YES'],
   'Johnson & Johnson': ['Johnson & Johnson MedTech', 'Johnson & Johnson | Vision'],

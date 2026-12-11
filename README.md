@@ -37,7 +37,7 @@ Filter the cards with the box at the top; it understands the same groupings (typ
 |---|---|
 | A LinkedIn company jobs page is known (`linkedin_jobs_final.csv`) | **View Jobs on LinkedIn** |
 | No known page | **Search jobs on LinkedIn** (a LinkedIn job search for the company name) |
-| Placeholder such as Freelance, Self-employed, Stealth Startup, Career break | no button |
+| Placeholder such as Freelance, Self-employed, Stealth Startup, Career break, Retired | no button |
 
 If `updated_data/company_linkedin_urls.csv` has a page for a company (written by the link verifier below), it takes priority over `linkedin_jobs_final.csv`. When a result covers several companies with different pages (Amazon and AWS), one button per page is shown.
 
@@ -242,12 +242,16 @@ Each `Employment_Changed=Yes` row is restored (scraped value was not an employer
 ## Tests
 
 ```bash
-make test-search   # search, grouping, jobs links, Companies tab, load errors (Node, no browser)
+make test          # all four suites below
+make test-search   # search, grouping, jobs links, Companies tab, load errors, committed CSVs (Node, no browser)
 make test-parse    # scraper parsing and row-update rules (Python stdlib, no LinkedIn login)
 make test-clean    # clean_linkedin_export.py: raw export -> app CSV
+make test-scripts  # job scanner, link verifier and data repair rules (playwright is stubbed)
 ```
 
-`make test` is the older script that scrapes live LinkedIn profiles and needs a login.
+`make test-live` is the only check that opens real LinkedIn profiles; it needs playwright in `.venv` and a login.
+
+Work test-first: add the failing test, then the change. `tests/data.test.js` rejects a list with emails, untrimmed values, repeated people or no entry in `OWNERS`.
 
 ### CSV columns
 
@@ -259,10 +263,10 @@ make test-clean    # clean_linkedin_export.py: raw export -> app CSV
 
 ### Adding a list
 
-The lists are Anvay, Anil, Bilwa, Mandar, Mihir, Sandeep, Makrand and Chinmayi, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
+The lists are Anvay, Anil, Bilwa, Mandar, Mihir, Sandeep, Makrand, Chinmayi and Sudarshan, in the order of `OWNERS` in `script.js`. Everything per-list (count tiles, result cards, legend, dots, landing totals) is built from that one array.
 
 1. Export connections from LinkedIn, name the file `<First><Last>Connections-<MMDDYY>.csv` (the last name and an `_` before `Connections` are optional) and put it in `original_files/` (git-ignored: raw exports contain email addresses).
-2. `python3 clean_linkedin_export.py original_files/<First><Last>Connections-<MMDDYY>.csv` writes `updated_data/<first>-connections_updated.csv` (last names are not used by the app yet): the LinkedIn notes, the email column, blank rows (deleted or private accounts) and any email typed into a name are removed. It will not overwrite an existing list unless you pass `--force`.
+2. `python3 clean_linkedin_export.py original_files/<First><Last>Connections-<MMDDYY>.csv` writes `updated_data/<first>-connections_updated.csv` (last names are not used by the app yet): the LinkedIn notes, the email column, blank rows (deleted or private accounts), and any email or decorative symbol typed into a name are removed. It will not overwrite an existing list unless you pass `--force`.
 3. Add `{ key: '<first>', name: '<First>', close: false }` to `OWNERS` in `script.js` and bump `DATA_VERSION`.
 4. Add `--<first>`, `--<first>-tint` and `--<first>-border` to `:root` in `style.css` (dot, tile/chip tint, result-card border).
 
